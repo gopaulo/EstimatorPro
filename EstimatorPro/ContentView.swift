@@ -291,7 +291,9 @@ struct ProjectsView: View {
         }
         .sheet(isPresented: $showingProjectDetail) {
             if let project = selectedProject {
-                ProjectDetailView(project: project)
+                NavigationView {
+                    ProjectDetailView(project: project)
+                }
             }
         }
         .sheet(isPresented: $showingNewProject) {
@@ -373,16 +375,35 @@ struct NewProjectView: View {
     @State private var clientPhone = ""
     @State private var clientEmail = ""
     @State private var address = ""
+    @State private var showingSuccessAlert = false
+    @State private var createdProject: Project?
     
     var body: some View {
         NavigationView {
             Form {
                 Section("Project Information") {
                     TextField("Project Name", text: $projectName)
+                        .textContentType(.none)
+                        .autocapitalization(.words)
                     TextField("Client Name", text: $clientName)
+                        .textContentType(.name)
+                        .autocapitalization(.words)
                     TextField("Client Phone", text: $clientPhone)
+                        .textContentType(.telephoneNumber)
+                        .keyboardType(.phonePad)
                     TextField("Client Email", text: $clientEmail)
+                        .textContentType(.emailAddress)
+                        .keyboardType(.emailAddress)
+                        .autocapitalization(.none)
                     TextField("Address", text: $address)
+                        .textContentType(.fullStreetAddress)
+                        .autocapitalization(.words)
+                }
+                
+                Section("Required Fields") {
+                    Text("Project Name and Client Name are required to create a project.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
             }
             .navigationTitle("New Project")
@@ -402,6 +423,15 @@ struct NewProjectView: View {
                 }
             }
         }
+        .alert("Project Created Successfully!", isPresented: $showingSuccessAlert) {
+            Button("OK") {
+                presentationMode.wrappedValue.dismiss()
+            }
+        } message: {
+            if let project = createdProject {
+                Text("Project '\(project.name)' has been created successfully. You can now add walls and start the estimation process.")
+            }
+        }
     }
     
     private func createProject() {
@@ -413,7 +443,8 @@ struct NewProjectView: View {
             clientEmail: clientEmail
         )
         
-        presentationMode.wrappedValue.dismiss()
+        createdProject = project
+        showingSuccessAlert = true
     }
 }
 
@@ -421,42 +452,63 @@ struct CameraTabView: View {
     @EnvironmentObject var cameraManager: CameraManager
     
     var body: some View {
-        VStack(spacing: 20) {
-            if let image = cameraManager.capturedImage {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(maxHeight: 300)
-                    .cornerRadius(10)
-                
-                Button("Save to Library") {
-                    cameraManager.savePhotoToLibrary()
-                }
-                .font(.headline)
-                .foregroundColor(.white)
-                .padding()
-                .background(Color.green)
-                .cornerRadius(10)
-            } else {
-                VStack(spacing: 20) {
-                    Image(systemName: "camera.fill")
-                        .font(.system(size: 60))
-                        .foregroundColor(.gray)
-                        .frame(height: 200)
+        NavigationView {
+            VStack(spacing: 20) {
+                if let image = cameraManager.capturedImage {
+                    Image(uiImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxHeight: 300)
+                        .cornerRadius(10)
                     
-                    if !cameraManager.isAuthorized {
-                        VStack(spacing: 10) {
-                            Text("Camera Access Required")
+                    Button("Save to Library") {
+                        cameraManager.savePhotoToLibrary()
+                    }
+                    .font(.headline)
+                    .foregroundColor(.white)
+                    .padding()
+                    .background(Color.green)
+                    .cornerRadius(10)
+                    
+                    Button("Take Another Photo") {
+                        cameraManager.capturedImage = nil
+                        cameraManager.isShowingCamera = true
+                    }
+                    .font(.headline)
+                    .foregroundColor(.white)
+                    .padding()
+                    .background(Color.blue)
+                    .cornerRadius(10)
+                } else {
+                    VStack(spacing: 20) {
+                        Image(systemName: "camera.fill")
+                            .font(.system(size: 60))
+                            .foregroundColor(.gray)
+                            .frame(height: 200)
+                        
+                        if !cameraManager.isAuthorized {
+                            VStack(spacing: 10) {
+                                Text("Camera Access Required")
+                                    .font(.headline)
+                                    .foregroundColor(.red)
+                                
+                                Text("EstimatorPro needs camera access to capture photos for analysis.")
+                                    .font(.body)
+                                    .multilineTextAlignment(.center)
+                                    .foregroundColor(.secondary)
+                                
+                                Button("Enable Camera Access") {
+                                    cameraManager.checkAuthorization()
+                                }
                                 .font(.headline)
-                                .foregroundColor(.red)
-                            
-                            Text("EstimatorPro needs camera access to capture photos for analysis.")
-                                .font(.body)
-                                .multilineTextAlignment(.center)
-                                .foregroundColor(.secondary)
-                            
-                            Button("Enable Camera Access") {
-                                cameraManager.checkAuthorization()
+                                .foregroundColor(.white)
+                                .padding()
+                                .background(Color.blue)
+                                .cornerRadius(10)
+                            }
+                        } else {
+                            Button("Take Photo") {
+                                cameraManager.isShowingCamera = true
                             }
                             .font(.headline)
                             .foregroundColor(.white)
@@ -464,109 +516,129 @@ struct CameraTabView: View {
                             .background(Color.blue)
                             .cornerRadius(10)
                         }
-                    } else {
-                        Button("Take Photo") {
-                            cameraManager.isShowingCamera = true
-                        }
-                        .font(.headline)
-                        .foregroundColor(.white)
-                        .padding()
-                        .background(Color.blue)
-                        .cornerRadius(10)
                     }
                 }
+                
+                if let errorMessage = cameraManager.errorMessage {
+                    Text(errorMessage)
+                        .foregroundColor(.red)
+                        .font(.caption)
+                        .multilineTextAlignment(.center)
+                        .padding()
+                }
             }
-            
-            if let errorMessage = cameraManager.errorMessage {
-                Text(errorMessage)
-                    .foregroundColor(.red)
-                    .font(.caption)
-                    .multilineTextAlignment(.center)
-                    .padding()
-            }
+            .padding()
+            .navigationTitle("Camera")
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .padding()
+        .fullScreenCover(isPresented: $cameraManager.isShowingCamera) {
+            SmartCameraView()
+        }
     }
 }
 
 struct MeasurementsView: View {
     @EnvironmentObject var liDARManager: LiDARManager
+    @EnvironmentObject var cameraManager: CameraManager
     @State private var showingLiDARView = false
+    @State private var showingCameraView = false
     
     var body: some View {
-        VStack(spacing: 30) {
-            Image(systemName: "ruler.fill")
-                .font(.system(size: 80))
-                .foregroundColor(.blue)
-            
-            VStack(spacing: 15) {
-                Text("LiDAR Measurements")
-                    .font(.title2)
-                    .fontWeight(.bold)
+        NavigationView {
+            VStack(spacing: 30) {
+                Image(systemName: "ruler.fill")
+                    .font(.system(size: 80))
+                    .foregroundColor(.blue)
                 
-                Text("Use LiDAR technology to measure precise distances and calculate wall dimensions.")
-                    .font(.body)
-                    .multilineTextAlignment(.center)
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal)
-            }
-            
-            VStack(spacing: 15) {
-                Button(action: {
-                    showingLiDARView = true
-                }) {
-                    HStack {
-                        Image(systemName: "ruler")
-                        Text("Start Measuring")
-                    }
-                    .font(.headline)
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .cornerRadius(10)
+                VStack(spacing: 15) {
+                    Text("Measurements & Analysis")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                    
+                    Text("Use LiDAR technology and camera analysis to measure precise distances and analyze wall features.")
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal)
                 }
                 
-                if liDARManager.isSupported {
-                    VStack(spacing: 10) {
-                        Text("Current Distance")
-                            .font(.headline)
-                        
-                        Text("\(liDARManager.currentDistance, specifier: "%.2f") meters")
-                            .font(.title)
-                            .fontWeight(.bold)
-                            .foregroundColor(.blue)
+                VStack(spacing: 15) {
+                    Button(action: {
+                        showingLiDARView = true
+                    }) {
+                        HStack {
+                            Image(systemName: "ruler")
+                            Text("LiDAR Measurements")
+                        }
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.blue)
+                        .cornerRadius(10)
                     }
-                    .padding()
-                    .background(Color.gray.opacity(0.1))
-                    .cornerRadius(10)
-                } else {
-                    VStack(spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.title2)
-                            .foregroundColor(.orange)
-                        
-                        Text("LiDAR Not Available")
-                            .font(.headline)
-                            .foregroundColor(.orange)
-                        
-                        Text("This device doesn't support LiDAR scanning. You can still use manual measurements.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
+                    
+                    Button(action: {
+                        showingCameraView = true
+                    }) {
+                        HStack {
+                            Image(systemName: "camera.fill")
+                            Text("Camera Analysis")
+                        }
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.green)
+                        .cornerRadius(10)
                     }
-                    .padding()
-                    .background(Color.orange.opacity(0.1))
-                    .cornerRadius(10)
+                    
+                    if liDARManager.isSupported {
+                        VStack(spacing: 10) {
+                            Text("Current Distance")
+                                .font(.headline)
+                            
+                            Text("\(liDARManager.currentDistance, specifier: "%.2f") meters")
+                                .font(.title)
+                                .fontWeight(.bold)
+                                .foregroundColor(.blue)
+                        }
+                        .padding()
+                        .background(Color.gray.opacity(0.1))
+                        .cornerRadius(10)
+                    } else {
+                        VStack(spacing: 10) {
+                            Image(systemName: "exclamationmark.triangle")
+                                .font(.title2)
+                                .foregroundColor(.orange)
+                            
+                            Text("LiDAR Not Available")
+                                .font(.headline)
+                                .foregroundColor(.orange)
+                            
+                            Text("This device doesn't support LiDAR scanning. You can still use camera analysis and manual measurements.")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .padding()
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(10)
+                    }
                 }
+                .padding(.horizontal, 40)
+                
+                Spacer()
             }
-            .padding(.horizontal, 40)
-            
-            Spacer()
+            .padding()
+            .navigationTitle("Measurements")
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .padding()
         .sheet(isPresented: $showingLiDARView) {
             LiDARMeasurementView(liDARManager: liDARManager)
+        }
+        .fullScreenCover(isPresented: $showingCameraView) {
+            SmartCameraView()
         }
     }
 }

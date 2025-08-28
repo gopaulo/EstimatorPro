@@ -116,6 +116,8 @@ struct WallFeature: Identifiable, Codable {
         self.yPosition = yPosition
         self.notes = ""
     }
+    
+
 }
 
 struct ProjectImage: Identifiable, Codable {

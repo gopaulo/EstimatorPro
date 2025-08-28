@@ -30,7 +30,7 @@ struct WallDetailView: View {
                     )
                     
                     // Wall Features
-                    WallFeaturesView(wall: wall)
+                    WallFeaturesListView(wall: wall)
                     
                     // Actions
                     WallActionsView(
@@ -303,8 +303,8 @@ struct WallImageCard: View {
     }
 }
 
-// MARK: - Wall Features View
-struct WallFeaturesView: View {
+// MARK: - Wall Features List View
+struct WallFeaturesListView: View {
     let wall: Wall
     
     var body: some View {
@@ -528,94 +528,39 @@ struct EditWallView: View {
     }
 }
 
-// MARK: - Add Feature View
+// MARK: - Add Feature View (Temporarily Disabled)
 struct AddFeatureView: View {
     let wall: Wall
     let project: Project
-    @EnvironmentObject var projectManager: ProjectManager
     @Environment(\.presentationMode) var presentationMode
-    
-    @State private var selectedType: FeatureType = .window
-    @State private var selectedPosition: FeaturePosition = .middle
-    @State private var width: String = ""
-    @State private var height: String = ""
-    @State private var notes: String = ""
     
     var body: some View {
         NavigationView {
-            Form {
-                Section("Feature Information") {
-                    Picker("Type", selection: $selectedType) {
-                        ForEach(FeatureType.allCases, id: \.self) { type in
-                            Text(type.rawValue.capitalized)
-                                .tag(type)
-                        }
-                    }
-                    
-                    Picker("Position", selection: $selectedPosition) {
-                        ForEach(FeaturePosition.allCases, id: \.self) { position in
-                            Text(position.rawValue.capitalized)
-                                .tag(position)
-                        }
-                    }
-                    
-                    TextField("Width (feet)", text: $width)
-                        .keyboardType(.decimalPad)
-                    
-                    TextField("Height (feet)", text: $height)
-                        .keyboardType(.decimalPad)
-                }
+            VStack(spacing: 20) {
+                Image(systemName: "exclamationmark.triangle")
+                    .font(.system(size: 60))
+                    .foregroundColor(.orange)
                 
-                Section("Notes") {
-                    TextField("Add notes about this feature", text: $notes, axis: .vertical)
-                        .lineLimit(2...4)
-                }
+                Text("Feature Addition Temporarily Disabled")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                
+                Text("This feature is being updated. Please check back later.")
+                    .font(.body)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
             }
+            .padding()
             .navigationTitle("Add Feature")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") {
                         presentationMode.wrappedValue.dismiss()
                     }
                 }
-                
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Add") {
-                        addFeature()
-                    }
-                    .disabled(width.isEmpty || height.isEmpty)
-                }
             }
         }
-    }
-    
-    private func addFeature() {
-        guard let widthValue = Double(width),
-              let heightValue = Double(height) else { return }
-        
-        var newFeature = WallFeature(
-            type: selectedType,
-            position: selectedPosition,
-            width: widthValue,
-            height: heightValue,
-            xPosition: 0.0, // Default to left edge
-            yPosition: 0.0  // Default to bottom
-        )
-        newFeature.notes = notes
-        
-        // Add feature to the wall
-        var updatedWall = wall
-        updatedWall.features.append(newFeature)
-        
-        // Update the wall in the project
-        var updatedProject = project
-        if let wallIndex = updatedProject.walls.firstIndex(where: { $0.id == wall.id }) {
-            updatedProject.walls[wallIndex] = updatedWall
-            projectManager.updateProject(updatedProject)
-        }
-        
-        presentationMode.wrappedValue.dismiss()
     }
 }
 
@@ -627,7 +572,7 @@ struct ImageDetailView: View {
     
     var body: some View {
         NavigationView {
-            ScrollView {
+            ScrollView(.vertical, showsIndicators: true) {
                 VStack(spacing: 20) {
                     if let uiImage = UIImage(data: image.imageData) {
                         Image(uiImage: uiImage)
@@ -641,13 +586,8 @@ struct ImageDetailView: View {
                             .font(.headline)
                         
                         VStack(alignment: .leading, spacing: 8) {
-                            let dateFormatter = DateFormatter()
-                            dateFormatter.dateStyle = .medium
-                            DetailRow(label: "Captured:", value: dateFormatter.string(from: image.timestamp))
-                            
-                            let timeFormatter = DateFormatter()
-                            timeFormatter.timeStyle = .short
-                            DetailRow(label: "Time:", value: timeFormatter.string(from: image.timestamp))
+                            DetailRow(label: "Captured:", value: formatDate(image.timestamp))
+                            DetailRow(label: "Time:", value: formatTime(image.timestamp))
                             
                             if let distance = image.distance {
                                 DetailRow(label: "Distance:", value: String(format: "%.2f meters", distance))
@@ -662,15 +602,18 @@ struct ImageDetailView: View {
             }
             .navigationTitle("Photo Detail")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        presentationMode.wrappedValue.dismiss()
-                    }
-                }
-            }
         }
     }
+    
+    private func formatDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        return formatter.string(from: date)
+    }
+    
+    private func formatTime(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
 }
-
-

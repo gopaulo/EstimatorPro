@@ -109,6 +109,7 @@ extension CameraManager: AVCapturePhotoCaptureDelegate {
         
         DispatchQueue.main.async {
             self.capturedImage = image
+            self.isShowingCamera = false // Automatically dismiss camera after capture
         }
     }
 }
