@@ -397,6 +397,9 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "EstimatorPro needs camera access to capture photos of the house for accurate measurements and estimates.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "EstimatorPro uses location to help with project organization and local pricing.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "EstimatorPro needs photo library access to select existing photos for estimation.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -436,6 +439,9 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "EstimatorPro needs camera access to capture photos of the house for accurate measurements and estimates.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "EstimatorPro uses location to help with project organization and local pricing.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "EstimatorPro needs photo library access to select existing photos for estimation.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
